@@ -46,6 +46,9 @@ jobs:
           perl -0pi -e 's/context = whisper_init_from_file_with_params\(model_path_chars, whisper_context_default_params\(\)\);/struct whisper_context_params cparams = whisper_context_default_params();\n    cparams.flash_attn = true;\n    context = whisper_init_from_file_with_params(model_path_chars, cparams);/' "$PROJ/lib/src/main/jni/whisper/jni.c"
           grep -q 'cparams.flash_attn = true' "$PROJ/lib/src/main/jni/whisper/jni.c"
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" "$PROJ/app/build.gradle"
+          # on-phone nikud model runtime
+          sed -i "s/implementation project(':lib')/implementation project(':lib')\n    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.20.0'/" "$PROJ/app/build.gradle"
+          grep -q onnxruntime-android "$PROJ/app/build.gradle"
           mkdir -p ~/.android
           cp signing/debug.keystore ~/.android/debug.keystore
 

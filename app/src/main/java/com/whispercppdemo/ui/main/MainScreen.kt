@@ -111,13 +111,36 @@ fun MainScreen(viewModel: MainScreenViewModel) {
             Divider()
             Text("הקראה ושליחה לווטסאפ", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
-                value = viewModel.ttsText,
-                onValueChange = { viewModel.ttsText = it },
+                value = viewModel.ttsField,
+                onValueChange = { viewModel.ttsField = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 120.dp),
                 label = { Text("הטקסט להקראה") }
             )
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Button(
+                    onClick = { viewModel.addNikud() },
+                    enabled = !viewModel.nikudBusy && viewModel.ttsText.isNotBlank()
+                ) { Text("נקד") }
+                OutlinedButton(onClick = { viewModel.removeNikud() }) { Text("הסר ניקוד") }
+            }
+            viewModel.nikudProgress?.let { p ->
+                LinearProgressIndicator(progress = p, modifier = Modifier.fillMaxWidth())
+            }
+            Text("תיקון ניקוד: עמוד עם הסמן אחרי האות, ולחץ על הניקוד:", style = MaterialTheme.typography.bodySmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                NIKUD_KEYS.forEach { (label, mark) ->
+                    OutlinedButton(
+                        onClick = { viewModel.insertMark(mark) },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                    ) { Text(label) }
+                }
+            }
             Text("קול", style = MaterialTheme.typography.titleSmall)
             if (viewModel.voices.isEmpty()) {
                 Text("נמצא רק קול ברירת המחדל.", style = MaterialTheme.typography.bodySmall)
@@ -171,3 +194,19 @@ private fun VoiceOption(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/** label shown on the key (on the letter ב, so the mark is visible) and the mark it inserts */
+private val NIKUD_KEYS = listOf(
+    "בָ קמץ" to "\u05B8",
+    "בַ פתח" to "\u05B7",
+    "בֵ צירה" to "\u05B5",
+    "בֶ סגול" to "\u05B6",
+    "בִ חיריק" to "\u05B4",
+    "בֹ חולם" to "\u05B9",
+    "בֻ קובוץ" to "\u05BB",
+    "בְ שווא" to "\u05B0",
+    "בֲ חטף פתח" to "\u05B2",
+    "בּ דגש" to "\u05BC",
+    "שׁ ימנית" to "\u05C1",
+    "שׂ שמאלית" to "\u05C2",
+)

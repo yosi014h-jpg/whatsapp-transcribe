@@ -9,7 +9,10 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.core.content.FileProvider
+import com.whispercppdemo.nikud.Nikud
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -52,7 +55,17 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     /** the loaded model is an older, bigger one; a faster one can be downloaded */
     var canUpgrade by mutableStateOf(false)
         private set
-    var ttsText by mutableStateOf("")
+    /** the text to read, with the cursor (needed to insert nikud marks where the user points) */
+    var ttsField by mutableStateOf(TextFieldValue(""))
+    var ttsText: String
+        get() = ttsField.text
+        set(v) { ttsField = TextFieldValue(v, TextRange(v.length)) }
+
+    /** null = not downloading the nikud model; otherwise 0..1 */
+    var nikudProgress by mutableStateOf<Float?>(null)
+        private set
+    var nikudBusy by mutableStateOf(false)
+        private set
 
     /** שמות הקולות העבריים, וקול/גובה/מהירות שנבחרו (נשמרים בין הפעלות). */
     var voices by mutableStateOf<List<String>>(emptyList())
@@ -157,6 +170,61 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     }
 
     fun stopPreview() = speaker.stop()
+
+    // ---------- ניקוד ----------
+
+    /** Adds nikud to the text (downloads the nikud model the first time, ~300MB). */
+    fun addNikud() {
+        val text = ttsText
+        if (text.isBlank() || nikudBusy) return
+        viewModelScope.launch {
+            nikudBusy = true
+            try {
+                if (!Nikud.isInstalled(application)) {
+                    nikudProgress = 0f
+                    status = "מוריד את מודל הניקוד (פעם אחת, כ-300MB)..."
+                    withContext(Dispatchers.IO) {
+                        Nikud.download(application) { p ->
+                            nikudProgress = p
+                            status = "מוריד את מודל הניקוד... ${(p * 100).toInt()}%"
+                        }
+                    }
+                    nikudProgress = null
+                }
+                status = "מנקד..."
+                val pointed = withContext(Dispatchers.Default) { Nikud.addNikud(application, text) }
+                if (ttsText == text) ttsText = pointed
+                status = "נוקד. אפשר לתקן מילה: לעמוד אחרי האות ולבחור ניקוד מהשורה למטה."
+            } catch (e: Exception) {
+                Log.w(LOG_TAG, e)
+                status = "שגיאה בניקוד: ${e.localizedMessage}"
+            }
+            nikudProgress = null
+            nikudBusy = false
+        }
+    }
+
+    fun removeNikud() {
+        ttsText = Nikud.strip(ttsText)
+    }
+
+    /** Puts a nikud mark right after the letter before the cursor (replacing a vowel already there). */
+    fun insertMark(mark: String) {
+        val f = ttsField
+        var pos = f.selection.end
+        if (pos <= 0) return
+        val t = f.text
+        val isVowel = mark in VOWELS
+        // marks already on that letter come right before the cursor
+        var start = pos
+        while (start > 0 && t[start - 1] in '\u0591'..'\u05C7' && t[start - 1] != '\u05BE') start--
+        val existing = t.substring(start, pos)
+        val kept = if (isVowel) existing.filter { it.toString() !in VOWELS } else existing.replace(mark, "")
+        val newMarks = kept + mark
+        val nt = t.substring(0, start) + newMarks + t.substring(pos)
+        pos = start + newMarks.length
+        ttsField = TextFieldValue(nt, TextRange(pos))
+    }
 
     // ---------- מודל התמלול ----------
 
@@ -454,6 +522,9 @@ class MainScreenViewModel(private val application: Application) : ViewModel() {
     }
 
     companion object {
+        /** vowel marks: a letter has at most one of these */
+        val VOWELS = setOf("\u05B0", "\u05B1", "\u05B2", "\u05B3", "\u05B4", "\u05B5", "\u05B6", "\u05B7", "\u05B8", "\u05B9", "\u05BB")
+
         fun factory() = viewModelFactory {
             initializer {
                 val application =
