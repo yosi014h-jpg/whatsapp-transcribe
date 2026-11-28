@@ -1,0 +1,46 @@
+name: Nikud model
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nikud.yml', 'tools/nikud_check.py']
+
+permissions:
+  contents: write
+
+jobs:
+  nikud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download model and tokenizer
+        run: |
+          curl -sSL -o phonikud.onnx https://huggingface.co/thewh1teagle/phonikud-onnx/resolve/main/phonikud-1.0.int8.onnx
+          curl -sSL -o tokenizer.json https://huggingface.co/dicta-il/dictabert-large-char-menaked/resolve/main/tokenizer.json
+          ls -la phonikud.onnx tokenizer.json
+
+      - name: Check tokenizer and model
+        run: |
+          pip install -q onnxruntime tokenizers numpy
+          python tools/nikud_check.py phonikud.onnx tokenizer.json
+
+      - name: Publish for the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'EOF'
+          import json
+          t = json.load(open('tokenizer.json'))
+          json.dump(t['model']['vocab'], open('nikud-vocab.json', 'w', encoding='utf-8'), ensure_ascii=False)
+          EOF
+          gh release create nikud-model phonikud.onnx nikud-vocab.json \
+            -R "${{ github.repository }}" --title "מודל ניקוד" \
+            --notes "Phonikud 1.0 (CC BY 4.0) nikud model, int8 ONNX, and its character vocabulary" || \
+          gh release upload nikud-model phonikud.onnx nikud-vocab.json -R "${{ github.repository }}" --clobber
