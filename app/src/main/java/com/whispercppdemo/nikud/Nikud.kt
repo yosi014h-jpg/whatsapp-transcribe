@@ -17,6 +17,7 @@ import java.nio.LongBuffer
 object Nikud {
     private const val BASE = "https://github.com/yosi014h-jpg/whatsapp-transcribe/releases/download/nikud-model/"
     private const val MAX_CHUNK = 2046
+    private const val MAT_LECT = "<MAT_LECT>"
 
     private val NIKUD_CLASSES = arrayOf(
         "", MAT_LECT, "ּ", "ְ", "ֱ", "ֲ", "ֳ", "ִ", "ֵ", "ֶ",
@@ -24,7 +25,6 @@ object Nikud {
         "ֳּ", "ִּ", "ֵּ", "ֶּ", "ַּ", "ָּ",
         "ֹּ", "ֺּ", "ֻּ", "ׇ", "ׇּ",
     )
-    private const val MAT_LECT = "<MAT_LECT>"
     private val SHIN_CLASSES = arrayOf("ׁ", "ׂ")
     /** nikud and cantillation marks only (not maqaf, paseq or sof pasuq) */
     private val NIKUD_RE = Regex("[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]")
