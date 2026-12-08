@@ -47,6 +47,23 @@
                 android:value="" />
         </activity>
 
+        <!-- הקלטה קצרה → טקסט, בשביל Leo (ואפליקציות אחרות), בלי אינטרנט -->
+        <activity
+            android:name=".DictateActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.WhisperCppDemo">
+            <intent-filter>
+                <action android:name="com.whispercppdemo.DICTATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- ממשיך לתמלל ברקע, עם התראה כשמסתיים -->
         <service
             android:name=".TranscribeService"
